@@ -367,6 +367,7 @@
     <string name="player_transcoding_requested">requested</string>
     <string name="playlist_catalogue_title">Playlist Catalogue</string>
     <string name="playlist_catalogue_title_expanded">Browse Playlists</string>
+    <string name="playlist_catalogue_refresh_button_content_description">Refresh playlists</string>
     <string name="playlist_chooser_dialog_empty">No playlists created</string>
     <string name="playlist_chooser_dialog_cancel_button">Cancel</string>
     <string name="playlist_chooser_dialog_create_button">Create</string>

@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
@@ -84,6 +85,10 @@ public class PlaylistRepository {
     }
 
     public void refreshAllPlaylists() {
+        refreshAllPlaylists(null);
+    }
+
+    public void refreshAllPlaylists(@Nullable Runnable onComplete) {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylists()
@@ -97,41 +102,57 @@ public class PlaylistRepository {
                             }
                             allPlaylistsLiveData.postValue(playlists);
                             // cache all playlists
-                            cacheAllPlaylists(playlists);
+                            cacheAllPlaylists(playlists, onComplete);
+                        } else if (onComplete != null) {
+                            onComplete.run();
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                    // OFFLINE MILESTONE: Future home of the "Server unreachable, falling back to cache" Toast
+                        // OFFLINE MILESTONE: Future home of the "Server unreachable, falling back to cache" Toast
+                        if (onComplete != null) {
+                            onComplete.run();
+                        }
                     }
                 });
     }
 
     @OptIn(markerClass = UnstableApi.class)
     private void cacheAllPlaylists(List<Playlist> playlists) {
-        new Thread(() -> {
-            // Remove playlists from DB that are not in the new list
-            List<Playlist> cachedPlaylists = playlistDao.getAllSync();
-            if (cachedPlaylists != null) {
-                Set<String> remoteIds = new HashSet<>();
-                for (Playlist remote : playlists) {
-                    remoteIds.add(remote.getId());
-                }
+        cacheAllPlaylists(playlists, null);
+    }
 
-                String server = Preferences.getServer();
-                for (Playlist cached : cachedPlaylists) {
-                    if (!remoteIds.contains(cached.getId())) {
-                        playlistSongDao.deleteForPlaylist(cached.getId());
-                        pinnedPlaylistDao.unpin(cached.getId());
-                        if (server != null) syncedPlaylistDao.remove(cached.getId(), server);
-                        playlistDao.delete(cached);
-                        android.util.Log.d("PlaylistRepository", "Removed orphaned playlist " + cached.getId() + " from local DB.");
+    @OptIn(markerClass = UnstableApi.class)
+    private void cacheAllPlaylists(List<Playlist> playlists, @Nullable Runnable onComplete) {
+        new Thread(() -> {
+            try {
+                // Remove playlists from DB that are not in the new list
+                List<Playlist> cachedPlaylists = playlistDao.getAllSync();
+                if (cachedPlaylists != null) {
+                    Set<String> remoteIds = new HashSet<>();
+                    for (Playlist remote : playlists) {
+                        remoteIds.add(remote.getId());
+                    }
+
+                    String server = Preferences.getServer();
+                    for (Playlist cached : cachedPlaylists) {
+                        if (!remoteIds.contains(cached.getId())) {
+                            playlistSongDao.deleteForPlaylist(cached.getId());
+                            pinnedPlaylistDao.unpin(cached.getId());
+                            if (server != null) syncedPlaylistDao.remove(cached.getId(), server);
+                            playlistDao.delete(cached);
+                            android.util.Log.d("PlaylistRepository", "Removed orphaned playlist " + cached.getId() + " from local DB.");
+                        }
                     }
                 }
+                playlistDao.insertAll(playlists);
+                android.util.Log.d("PlaylistRepository", "Cached " + playlists.size() + " playlists to local DB.");
+            } finally {
+                if (onComplete != null) {
+                    new Handler(Looper.getMainLooper()).post(onComplete);
+                }
             }
-            playlistDao.insertAll(playlists);
-            android.util.Log.d("PlaylistRepository", "Cached " + playlists.size() + " playlists to local DB.");
         }).start();
     }
 

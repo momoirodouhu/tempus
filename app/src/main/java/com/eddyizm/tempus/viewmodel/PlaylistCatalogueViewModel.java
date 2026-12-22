@@ -27,6 +27,8 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
 
     private final MutableLiveData<List<Playlist>> playlistList = new MutableLiveData<>(null);
 
+    private final MutableLiveData<Boolean> refreshing = new MutableLiveData<>(false);
+
     public PlaylistCatalogueViewModel(@NonNull Application application) {
         super(application);
         String currentPref = Preferences.getHomeSortPlaylists();
@@ -54,6 +56,15 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
 
     public LiveData<List<Playlist>> getSortedPlaylistList() {
         return sortedPlaylistList;
+    }
+
+    public LiveData<Boolean> getRefreshing() {
+        return refreshing;
+    }
+
+    public void refreshPlaylists() {
+        refreshing.setValue(true);
+        playlistRepository.refreshAllPlaylists(() -> refreshing.setValue(false));
     }
 
     public void setType(String type) {

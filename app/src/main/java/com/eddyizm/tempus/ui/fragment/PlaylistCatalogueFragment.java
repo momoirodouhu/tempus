@@ -116,6 +116,12 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
                 playlistHorizontalAdapter.notifyDataSetChanged(); 
             }
         });
+
+        playlistCatalogueViewModel.getRefreshing().observe(getViewLifecycleOwner(), refreshing -> {
+            if (bind != null) {
+                bind.swipePlaylistCatalogueToRefresh.setRefreshing(Boolean.TRUE.equals(refreshing));
+            }
+        });
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -133,7 +139,9 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
             return false;
         });
 
+        bind.playlistListRefreshImageView.setOnClickListener(view -> playlistCatalogueViewModel.refreshPlaylists());
         bind.playlistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_playlist_popup_menu));
+        bind.swipePlaylistCatalogueToRefresh.setOnRefreshListener(() -> playlistCatalogueViewModel.refreshPlaylists());
     }
 
     @Override

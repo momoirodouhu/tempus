@@ -54,17 +54,17 @@ android {
     productFlavors {
         tempus {
             dimension = "default"
-            applicationId = 'com.eddyizm.tempus'
+            applicationId = 'me.momoiro.tempus'
         }
 
         degoogled {
             dimension = "default"
-            applicationId = "com.eddyizm.degoogled.tempus"
+            applicationId = "me.momoiro.degoogled.tempus"
         }
 
         play {
             dimension = "default"
-            applicationId = "com.eddyizm.play.tempus"
+            applicationId = "me.momoiro.play.tempus"
         }
     }
 
