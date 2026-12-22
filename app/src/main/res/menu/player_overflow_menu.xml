@@ -6,6 +6,22 @@
         android:title="@string/settings_app_equalizer" />
 
     <item
+        android:id="@+id/action_download"
+        android:title="@string/song_bottom_sheet_download" />
+
+    <item
         android:id="@+id/action_add_to_playlist"
         android:title="@string/player_overflow_menu_add_to_playlist" />
+
+    <item
+        android:id="@+id/action_instant_mix"
+        android:title="@string/album_bottom_sheet_instant_mix" />
+
+    <item
+        android:id="@+id/action_lyrics"
+        android:title="@string/player_overflow_menu_lyrics" />
+
+    <item
+        android:id="@+id/action_playback_speed"
+        android:title="@string/playback_speed_dialog_title" />
 </menu>
