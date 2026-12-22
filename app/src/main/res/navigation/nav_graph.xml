@@ -246,6 +246,11 @@
         android:label="AllSongsFragment"
         tools:layout="@layout/fragment_song_list_page" />
     <fragment
+        android:id="@+id/starredSongsFragment"
+        android:name="com.eddyizm.tempus.ui.fragment.StarredSongsFragment"
+        android:label="StarredSongsFragment"
+        tools:layout="@layout/fragment_song_list_page" />
+    <fragment
         android:id="@+id/albumListPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.AlbumListPageFragment"
         android:label="AlbumListPageFragment"

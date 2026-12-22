@@ -252,6 +252,7 @@
     <string name="menu_download_all_button">すべてダウンロード</string>
     <string name="menu_rate_album">アルバムを評価</string>
     <string name="menu_download_label">ダウンロード</string>
+    <string name="menu_starred_label">お気に入り</string>
     <string name="menu_filter_all">すべて</string>
     <string name="menu_filter_download">ダウンロード済み</string>
     <string name="menu_group_by_album">アルバム</string>
