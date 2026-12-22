@@ -49,11 +49,17 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.InnerFragmentPlayerControllerBinding;
+import com.eddyizm.tempus.model.Download;
+import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
+import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.PlaybackSpeedDialog;
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog;
 import com.eddyizm.tempus.ui.dialog.SleepTimerDialog;
+import com.eddyizm.tempus.util.DownloadUtil;
+import com.eddyizm.tempus.util.ExternalAudioWriter;
+import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.SleepTimerManager;
 
 import androidx.core.widget.ImageViewCompat;
@@ -105,6 +111,7 @@ public class PlayerControllerFragment extends Fragment {
     private ImageButton playerOpenQueueButton;
     private ImageButton playerOpenLyricsButton;
     private ImageButton playerTrackInfo;
+    private ImageButton playerCollapseButton;
     private LinearLayout ratingContainer;
     private LinearLayout sleepTimerContainer;
     private ImageButton sleepTimerButton;
@@ -190,7 +197,7 @@ public class PlayerControllerFragment extends Fragment {
             bind.nowPlayingMediaControllerView.setShowFastForwardButton(false);
             bind.nowPlayingMediaControllerView.setShowPreviousButton(true);
             bind.nowPlayingMediaControllerView.setShowNextButton(true);
-            playbackSpeedButton.setVisibility(View.VISIBLE);
+            playbackSpeedButton.setVisibility(View.GONE);
             skipSilenceToggleButton.setVisibility(View.GONE);
             buttonFavorite.setVisibility(View.VISIBLE);
             var displayedSong = playerBottomSheetViewModel.getLiveMedia().getValue();
@@ -232,6 +239,17 @@ public class PlayerControllerFragment extends Fragment {
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
         playerOpenLyricsButton = bind.getRoot().findViewById(R.id.player_open_lyrics_button);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
+        playerCollapseButton = bind.getRoot().findViewById(R.id.player_collapse_button);
+        if (playerCollapseButton != null) {
+            playerCollapseButton.setOnClickListener(v -> {
+                if (activity != null) {
+                    activity.collapseBottomSheetDelayed();
+                }
+            });
+        }
+        if (playbackSpeedButton != null) {
+            playbackSpeedButton.setVisibility(View.GONE);
+        }
         songRatingBar = bind.getRoot().findViewById(R.id.song_rating_bar);
         ratingContainer = bind.getRoot().findViewById(R.id.rating_container);
         assetLinkChipGroup = bind.getRoot().findViewById(R.id.asset_link_chip_group);
@@ -258,17 +276,32 @@ public class PlayerControllerFragment extends Fragment {
                 if (!com.eddyizm.tempus.lan.LanDevicePicker.isOffered()) {
                     popup.getMenu().removeItem(R.id.action_lan_playback);
                 }
+                if (isCurrentMediaRadio()) {
+                    popup.getMenu().removeItem(R.id.action_playback_speed);
+                }
 
                 popup.setOnMenuItemClickListener(item -> {
-                    if (item.getItemId() == R.id.action_lan_playback) {
+                    int itemId = item.getItemId();
+                    if (itemId == R.id.action_lan_playback) {
                         com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity());
                         return true;
-                    }
-                    if (item.getItemId() == R.id.action_open_equalizer) {
+                    } else if (itemId == R.id.action_open_equalizer) {
                         navigateToEqualizerFragment();
                         return true;
-                    } else if (item.getItemId() == R.id.action_add_to_playlist) {
+                    } else if (itemId == R.id.action_download) {
+                        downloadCurrentSong();
+                        return true;
+                    } else if (itemId == R.id.action_add_to_playlist) {
                         openAddToPlaylistDialog();
+                        return true;
+                    } else if (itemId == R.id.action_instant_mix) {
+                        startInstantMixForCurrentSong();
+                        return true;
+                    } else if (itemId == R.id.action_lyrics) {
+                        goToLyricsPage();
+                        return true;
+                    } else if (itemId == R.id.action_playback_speed) {
+                        openPlaybackSpeedDialog();
                         return true;
                     } else {
                         return false;
@@ -726,7 +759,7 @@ public class PlayerControllerFragment extends Fragment {
                     bind.nowPlayingMediaControllerView.setShowNextButton(false);
                     bind.nowPlayingMediaControllerView.setShowFastForwardButton(true);
                     bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
+                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
                     setPlaybackParameters(mediaBrowser);
@@ -752,7 +785,7 @@ public class PlayerControllerFragment extends Fragment {
                     bind.nowPlayingMediaControllerView.setShowFastForwardButton(false);
                     bind.nowPlayingMediaControllerView.setRepeatToggleModes(
                             RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
+                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.VISIBLE);
                     setPlaybackParameters(mediaBrowser);
@@ -988,17 +1021,57 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void initPlaybackSpeedButton(MediaBrowser mediaBrowser) {
-        playbackSpeedButton.setOnClickListener(view -> {
-            PlaybackSpeedDialog dialog = new PlaybackSpeedDialog();
-            dialog.setPlaybackSpeedListener(speed -> {
-                applyPlaybackSpeed(speed);
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-        });
+        playbackSpeedButton.setOnClickListener(view -> openPlaybackSpeedDialog());
 
         skipSilenceToggleButton.setOnClickListener(view -> {
             Preferences.setSkipSilenceMode(!skipSilenceToggleButton.isChecked());
         });
+    }
+
+    private boolean isCurrentMediaRadio() {
+        if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
+            return false;
+        }
+        MediaBrowser browser = getBrowser();
+        if (browser == null) {
+            return false;
+        }
+        MediaMetadata metadata = browser.getMediaMetadata();
+        return metadata.extras != null
+                && Objects.equals(metadata.extras.getString("type"), Constants.MEDIA_TYPE_RADIO);
+    }
+
+    private void downloadCurrentSong() {
+        Child song = playerBottomSheetViewModel.getLiveMedia().getValue();
+        if (song == null) {
+            return;
+        }
+        if (Preferences.getDownloadDirectoryUri() == null) {
+            DownloadUtil.getDownloadTracker(requireContext()).download(
+                    MappingUtil.mapDownload(song),
+                    new Download(song)
+            );
+        } else {
+            ExternalAudioWriter.downloadToUserDirectory(requireContext(), song);
+        }
+    }
+
+    private void startInstantMixForCurrentSong() {
+        Child song = playerBottomSheetViewModel.getLiveMedia().getValue();
+        if (song == null) {
+            return;
+        }
+        playerBottomSheetViewModel.getMediaInstantMix(getViewLifecycleOwner(), song).observe(getViewLifecycleOwner(), media -> {
+            if (mediaBrowserListenableFuture != null && media != null) {
+                MediaManager.enqueue(mediaBrowserListenableFuture, media, true);
+            }
+        });
+    }
+
+    private void openPlaybackSpeedDialog() {
+        PlaybackSpeedDialog dialog = new PlaybackSpeedDialog();
+        dialog.setPlaybackSpeedListener(this::applyPlaybackSpeed);
+        dialog.show(requireActivity().getSupportFragmentManager(), null);
     }
 
     private void openAddToPlaylistDialog() {

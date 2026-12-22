@@ -92,15 +92,11 @@ class PlayerCoverFragment : Fragment() {
                             }
                         }
                     },
-                    onCoverClick = {
-                        toggleOverlayVisibility(true)
-                    }
+                    onCoverClick = { }
                 )
             }
         }
 
-        initOverlay()
-        initInnerButton()
         observeQueue()
 
         return binding.root
@@ -175,18 +171,9 @@ class PlayerCoverFragment : Fragment() {
 
     private fun toggleOverlayVisibility(isVisible: Boolean) {
         val binding = bind ?: return
-        val transition = Fade().apply {
-            duration = 200
-            addTarget(binding.nowPlayingSongCoverButtonGroup)
-        }
-
-        TransitionManager.beginDelayedTransition(binding.root, transition)
-        binding.nowPlayingSongCoverButtonGroup.visibility = if (isVisible) View.VISIBLE else View.GONE
-        binding.nowPlayingTapButton.visibility = if (isVisible) View.GONE else View.VISIBLE
-
-        if (!isVisible) {
-            initTapButtonHideTransition()
-        }
+        handler.removeCallbacksAndMessages(null)
+        binding.nowPlayingSongCoverButtonGroup.visibility = View.GONE
+        binding.nowPlayingTapButton.visibility = View.GONE
     }
 
     private fun initInnerButton() {
