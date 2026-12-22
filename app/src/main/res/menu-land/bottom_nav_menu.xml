@@ -9,8 +9,8 @@
         android:id="@+id/libraryFragment"
         android:icon="@drawable/ic_graphic_eq_land" />
     <item
-        android:id="@+id/downloadFragment"
-        android:icon="@drawable/ic_play_for_work_land" />
+        android:id="@+id/starredSongsFragment"
+        android:icon="@drawable/ic_favorites_outlined_land" />
     <item
         android:id="@+id/playlistCatalogueFragment"
         android:icon="@drawable/ic_playlist_land" />

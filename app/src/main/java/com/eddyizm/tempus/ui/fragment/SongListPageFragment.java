@@ -196,7 +196,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
-            if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.toolbar))) {
+            int height = bind.albumInfoSector.getHeight();
+            if (height > 0 && (height + verticalOffset) <= height / 3) {
                 bind.toolbar.setTitle(songListPageViewModel.toolbarTitle);
             } else {
                 bind.toolbar.setTitle(R.string.empty_string);
@@ -337,25 +338,30 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
     private void setSongListPageSubtitle(List<Child> children) {
         if (children == null) return;
+        String subtitle = null;
         switch (songListPageViewModel.title) {
             case Constants.MEDIA_ALL:
             case Constants.MEDIA_BY_GENRE:
-                bind.pageSubtitleLabel.setText(songListPageViewModel.hasMorePages() ?
+                subtitle = songListPageViewModel.hasMorePages() ?
                         getString(R.string.generic_list_page_count_unknown, children.size()) :
-                        getString(R.string.generic_list_page_count, children.size())
-                );
+                        getString(R.string.generic_list_page_count, children.size());
                 break;
             case Constants.MEDIA_BY_YEAR:
-                bind.pageSubtitleLabel.setText(children.size() < songListPageViewModel.maxNumberByYear ?
+                subtitle = children.size() < songListPageViewModel.maxNumberByYear ?
                         getString(R.string.generic_list_page_count, children.size()) :
-                        getString(R.string.generic_list_page_count_unknown, songListPageViewModel.maxNumberByYear)
-                );
+                        getString(R.string.generic_list_page_count_unknown, songListPageViewModel.maxNumberByYear);
                 break;
             case Constants.MEDIA_BY_ARTIST:
             case Constants.MEDIA_BY_GENRES:
             case Constants.MEDIA_STARRED:
-                bind.pageSubtitleLabel.setText(getString(R.string.generic_list_page_count, children.size()));
+                subtitle = getString(R.string.generic_list_page_count, children.size());
                 break;
+        }
+        if (subtitle != null && !subtitle.isEmpty()) {
+            bind.pageSubtitleLabel.setText(subtitle);
+            bind.pageSubtitleLabel.setVisibility(View.VISIBLE);
+        } else {
+            bind.pageSubtitleLabel.setVisibility(View.GONE);
         }
     }
 
