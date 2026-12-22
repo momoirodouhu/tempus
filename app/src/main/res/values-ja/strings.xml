@@ -342,6 +342,7 @@
     <string name="player_transcoding_requested">要求済み</string>
     <string name="playlist_catalogue_title">プレイリスト一覧</string>
     <string name="playlist_catalogue_title_expanded">プレイリストを見る</string>
+    <string name="playlist_catalogue_refresh_button_content_description">プレイリストを再同期</string>
     <string name="playlist_chooser_dialog_empty">プレイリストが作成されていません</string>
     <string name="playlist_chooser_dialog_cancel_button">キャンセル</string>
     <string name="playlist_chooser_dialog_create_button">作成</string>
