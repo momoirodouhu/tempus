@@ -6,6 +6,8 @@ import com.eddyizm.tempus.github.Github;
 import com.eddyizm.tempus.github.GithubRetrofitClient;
 import com.eddyizm.tempus.github.models.LatestRelease;
 
+import java.util.List;
+
 import retrofit2.Call;
 
 public class ReleaseClient {
@@ -17,8 +19,8 @@ public class ReleaseClient {
         this.releaseService = new GithubRetrofitClient(github).getRetrofit().create(ReleaseService.class);
     }
 
-    public Call<LatestRelease> getLatestRelease() {
-        Log.d(TAG, "getLatestRelease()");
-        return releaseService.getLatestRelease(Github.getOwner(), Github.getRepo());
+    public Call<List<LatestRelease>> getReleases() {
+        Log.d(TAG, "getReleases()");
+        return releaseService.getReleases(Github.getOwner(), Github.getRepo());
     }
 }

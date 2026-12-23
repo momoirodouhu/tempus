@@ -27,6 +27,9 @@ android {
                 ]
             }
         }
+
+        def releaseTag = (System.getenv("GITHUB_REF_NAME") ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField "String", "RELEASE_TAG", "\"${releaseTag}\""
     }
 
     testOptions {

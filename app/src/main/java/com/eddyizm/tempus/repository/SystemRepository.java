@@ -127,17 +127,24 @@ public class SystemRepository {
 
         App.getGithubClientInstance()
                 .getReleaseClient()
-                .getLatestRelease()
-                .enqueue(new Callback<LatestRelease>() {
+                .getReleases()
+                .enqueue(new Callback<List<LatestRelease>>() {
                     @Override
-                    public void onResponse(@NonNull Call<LatestRelease> call, @NonNull Response<LatestRelease> response) {
+                    public void onResponse(@NonNull Call<List<LatestRelease>> call, @NonNull Response<List<LatestRelease>> response) {
                         if (response.isSuccessful() && response.body() != null) {
-                            latestRelease.postValue(response.body());
+                            LatestRelease selected = null;
+                            for (LatestRelease release : response.body()) {
+                                if (release != null && !Boolean.TRUE.equals(release.getDraft()) && release.getTagName() != null) {
+                                    selected = release;
+                                    break;
+                                }
+                            }
+                            latestRelease.postValue(selected);
                         }
                     }
 
                     @Override
-                    public void onFailure(@NonNull Call<LatestRelease> call, @NonNull Throwable t) {
+                    public void onFailure(@NonNull Call<List<LatestRelease>> call, @NonNull Throwable t) {
                         latestRelease.postValue(null);
                     }
                 });
